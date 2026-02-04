@@ -11,6 +11,7 @@ taipy = "^4.1.0"
 mcp = "^1.26.0"
 psycopg2-binary = "^2.9.11"
 pandas = "2.2.2"
+python-dotenv = "^1.0.0"
 
 
 [build-system]

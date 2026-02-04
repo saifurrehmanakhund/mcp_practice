@@ -1,0 +1,84 @@
+table: subscriptions
+description: Tracks user subscriptions to different plans.
+
+fields:
+- name: subscription_id
+  type: serial4
+  description: Unique identifier for the subscription.
+  role: entity
+
+- name: user_id
+  type: int4
+  description: Foreign key linking to the users table.
+  role: entity
+
+- name: plan
+  type: varchar(255)
+  description: The subscription plan (e.g., free, monthly, annual).
+  role: category
+
+- name: start_date
+  type: timestamp
+  description: Date when the subscription started.
+  role: date
+
+- name: end_date
+  type: timestamp
+  description: Date when the subscription ended (if applicable).
+  role: date
+
+- name: status
+  type: varchar(255)
+  description: Current status of the subscription (e.g., active, canceled, expired).
+  role: category
+
+measures:
+- name: total_subscriptions
+  description: Total number of subscriptions
+  sql: COUNT(subscription_id)
+  format: integer
+
+- name: active_subscriptions
+  description: Number of active subscriptions
+  sql: SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END)
+  format: integer
+
+- name: canceled_subscriptions
+  description: Number of canceled subscriptions
+  sql: SUM(CASE WHEN status = 'canceled' THEN 1 ELSE 0 END)
+  format: integer
+
+- name: average_subscription_duration
+  description: Average duration of subscriptions in days
+  sql: AVG(DATE_PART('day', end_date - start_date))
+  format: duration
+  filters:
+  - end_date IS NOT NULL
+
+relationships:
+- field: user_id
+  references:
+    table: users
+    field: user_id
+  type: many_to_one
+
+golden_queries:
+- title: Active subscriptions by plan
+  question: How many active subscriptions do we have by plan?
+  sql: "SELECT\n  plan,\n  COUNT(*) AS active_subscriptions\nFROM subscriptions\nWHERE status = 'active'\nGROUP BY 1\nORDER\
+    \ BY active_subscriptions DESC;"
+
+- title: Subscription starts by month
+  question: How many subscriptions started each month?
+  sql: "SELECT\n  DATE_TRUNC('month', start_date) AS month,\n  COUNT(*) AS started_subscriptions\nFROM subscriptions\nGROUP\
+    \ BY 1\nORDER BY 1;"
+
+- title: Churn (cancellations) by month
+  question: How many subscriptions were canceled each month?
+  sql: "SELECT\n  DATE_TRUNC('month', end_date) AS month,\n  COUNT(*) AS canceled_subscriptions\nFROM subscriptions\nWHERE\
+    \ status = 'canceled'\n  AND end_date IS NOT NULL\nGROUP BY 1\nORDER BY 1;"
+
+- title: Average subscription duration by plan (days)
+  question: What is the average subscription length by plan?
+  sql: "SELECT\n  plan,\n  AVG(DATE_PART('day', COALESCE(end_date, NOW()) - start_date)) AS avg_duration_days\nFROM subscriptions\n\
+    GROUP BY 1\nORDER BY avg_duration_days DESC;"

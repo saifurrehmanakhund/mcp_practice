@@ -1,0 +1,72 @@
+table: payments
+description: Logs all payment transactions for subscriptions.
+
+fields:
+- name: payment_id
+  type: serial4
+  description: Unique identifier for each payment
+  role: entity
+
+- name: subscription_id
+  type: int4
+  description: Foreign key linking to the subscriptions table
+  role: entity
+
+- name: payment_date
+  type: timestamp
+  description: Date when the payment was made.
+  role: date
+
+- name: amount_usd
+  type: numeric(10,2)
+  description: The payment amount in USD.
+  role: currency
+
+- name: method
+  type: varchar(255)
+  description: The payment method used (e.g., card, paypal).
+  role: category
+
+measures:
+- name: total_revenue_usd
+  description: Total revenue collected in USD
+  sql: SUM(amount_usd)
+  format: currency
+
+- name: total_payments
+  description: Total number of payment transactions
+  sql: COUNT(payment_id)
+  format: integer
+
+- name: revenue_by_method_usd
+  description: Total revenue collected by payment method
+  sql: SUM(amount_usd)
+  format: currency
+  group_by:
+  - method
+
+relationships:
+- field: subscription_id
+  references:
+    table: subscriptions
+    field: subscription_id
+  type: many_to_one
+
+golden_queries:
+- title: Monthly revenue (USD)
+  question: How much revenue did we collect each month?
+  sql: "SELECT\n  DATE_TRUNC('month', payment_date) AS month,\n  SUM(amount_usd) AS revenue_usd\nFROM payments\nGROUP BY 1\n\
+    ORDER BY 1;"
+
+- title: Revenue by payment method
+  question: What is total revenue by payment method?
+  sql: "SELECT\n  method,\n  SUM(amount_usd) AS revenue_usd\nFROM payments\nGROUP BY 1\nORDER BY revenue_usd DESC;"
+
+- title: Average payment amount
+  question: What is the average payment amount?
+  sql: "SELECT\n  AVG(amount_usd) AS avg_payment_usd\nFROM payments;"
+
+- title: Revenue by plan (join subscriptions)
+  question: How much revenue did each subscription plan generate?
+  sql: "SELECT\n  s.plan,\n  SUM(p.amount_usd) AS revenue_usd\nFROM payments p\nJOIN subscriptions s\n  ON p.subscription_id\
+    \ = s.subscription_id\nGROUP BY 1\nORDER BY revenue_usd DESC;"

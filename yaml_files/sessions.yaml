@@ -1,0 +1,81 @@
+table: sessions
+description: Records user activity sessions.
+
+fields:
+- name: session_id
+  type: serial4
+  description: Unique identifier for the session.
+  role: entity
+
+- name: user_id
+  type: int4
+  description: Foreign key linking to the users table.
+  role: entity
+
+- name: session_date
+  type: timestamp
+  description: Date when the session occurred.
+  role: date
+
+- name: duration_minutes
+  type: int4
+  description: Duration of the session in minutes.
+  role: metric
+
+- name: activity_type
+  type: varchar(255)
+  description: The main activity performed during the session (e.g., browse, listen, read).
+  role: category
+
+measures:
+- name: total_duration
+  description: Total duration of all sessions in minutes
+  sql: SUM(duration_minutes)
+  format: duration
+
+- name: average_session_duration
+  description: Average duration of sessions in minutes
+  sql: AVG(duration_minutes)
+  format: duration
+
+- name: total_duration_per_user
+  description: Total session duration per user in minutes
+  sql: SUM(duration_minutes)
+  format: duration
+  group_by:
+  - user_id
+
+- name: average_duration_per_user
+  description: Average session duration per user in minutes
+  sql: AVG(duration_minutes)
+  format: duration
+  group_by:
+  - user_id
+
+relationships:
+- field: user_id
+  references:
+    table: users
+    field: user_id
+  type: many_to_one
+
+golden_queries:
+- title: Daily active users (DAU)
+  question: How many distinct users had a session each day?
+  sql: "SELECT\n  DATE_TRUNC('day', session_date) AS day,\n  COUNT(DISTINCT user_id) AS dau\nFROM sessions\nGROUP BY 1\nORDER\
+    \ BY 1;"
+
+- title: Average session duration by activity type
+  question: What is the average session duration per activity type?
+  sql: "SELECT\n  activity_type,\n  AVG(duration_minutes) AS avg_duration_minutes\nFROM sessions\nGROUP BY 1\nORDER BY avg_duration_minutes\
+    \ DESC;"
+
+- title: Total session minutes by country (join users)
+  question: How much session time comes from each country?
+  sql: "SELECT\n  u.country,\n  SUM(s.duration_minutes) AS total_minutes\nFROM sessions s\nJOIN users u\n  ON s.user_id =\
+    \ u.user_id\nGROUP BY 1\nORDER BY total_minutes DESC;"
+
+- title: 7-day new-user engagement
+  question: For new users, how many had at least one session within 7 days of signup?
+  sql: "SELECT\n  COUNT(DISTINCT u.user_id) AS new_users_with_session_7d\nFROM users u\nJOIN sessions s\n  ON s.user_id =\
+    \ u.user_id\n AND s.session_date <  u.signup_date + INTERVAL '7 days'\n AND s.session_date >= u.signup_date;"

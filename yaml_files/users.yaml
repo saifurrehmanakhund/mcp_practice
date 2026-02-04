@@ -1,0 +1,48 @@
+table: users
+description: Stores information about individual users.
+
+fields:
+- name: user_id
+  type: serial4
+  description: Unique identifier for the user.
+  role: entity
+
+- name: signup_date
+  type: timestamp
+  description: Date and time when the user signed up.
+  role: date
+
+- name: country
+  type: varchar(100)
+  description: User's country, based on IP geolocation during signup.
+  role: category
+
+- name: device_type
+  type: varchar(255)
+  description: The type of device used for signing up (e.g., iOS, Android, Web).
+  role: category
+
+measures:
+- name: total_users
+  description: Total number of users
+  sql: COUNT(user_id)
+  format: integer
+
+golden_queries:
+- title: Signups by month
+  question: How many users signed up each month?
+  sql: "SELECT\n  DATE_TRUNC('month', signup_date) AS month,\n  COUNT(*) AS signups\nFROM users\nGROUP BY 1\nORDER BY 1;"
+
+- title: Users by country
+  question: How many users do we have in each country?
+  sql: "SELECT\n  country,\n  COUNT(*) AS users\nFROM users\nGROUP BY 1\nORDER BY users DESC;"
+
+- title: Device mix
+  question: What is the signup device distribution?
+  sql: "SELECT\n  device_type,\n  COUNT(*) AS users\nFROM users\nGROUP BY 1\nORDER BY users DESC;"
+
+- title: Revenue per user (join subscriptions + payments)
+  question: How much total revenue has each user generated?
+  sql: "SELECT\n  u.user_id,\n  SUM(p.amount_usd) AS lifetime_revenue_usd\nFROM users u\nLEFT JOIN subscriptions s\n  ON s.user_id\
+    \ = u.user_id\nLEFT JOIN payments p\n  ON p.subscription_id = s.subscription_id\nGROUP BY 1\nORDER BY lifetime_revenue_usd\
+    \ DESC NULLS LAST;"

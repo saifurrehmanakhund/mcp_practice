@@ -2,7 +2,9 @@ from mcp.server.fastmcp import FastMCP
 import psycopg2
 import os
 from dotenv import load_dotenv
-from typing import List, Dict
+from typing import List, Dict, Any
+from decimal import Decimal
+from datetime import datetime, date
 
 # Load environment variables from .env file
 load_dotenv()
@@ -20,6 +22,15 @@ DB_CONFIG = {
 }
 
 
+def convert_value(value: Any) -> Any:
+    """Convert PostgreSQL types to JSON-serializable Python types."""
+    if isinstance(value, Decimal):
+        return float(value)
+    elif isinstance(value, (datetime, date)):
+        return value.isoformat()
+    return value
+
+
 @mcp.tool()
 async def execute_sql(query: str) -> List[Dict]:
     """Execute a SQL query and return the results."""
@@ -29,7 +40,11 @@ async def execute_sql(query: str) -> List[Dict]:
             cur.execute(sql)
             columns = [desc[0] for desc in cur.description]
             rows = cur.fetchall()
-            result = [dict(zip(columns, row)) for row in rows]
+            # Convert each value to handle Decimal, datetime, etc.
+            result = [
+                {col: convert_value(val) for col, val in zip(columns, row)}
+                for row in rows
+            ]
     return result
 
 
