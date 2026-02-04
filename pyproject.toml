@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "mcp-practice"
+version = "0.1.0"
+description = "Postgresql MCP Server for Taipy Webapplication"
+authors = ["Saif Ur Rehman <saifurrehmanakhund@gmail.com>"]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.13"
+taipy = "^4.1.0"
+mcp = "^1.26.0"
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
